@@ -25,7 +25,7 @@ plot_xmap_tbl_diagnosis(
     "Set1", name = NULL), ggplot2::guides(colour = ggplot2::guide_legend(ncol = 1))),
   .theme = list(ggplot2::theme_minimal(), ggplot2::theme(panel.grid =
     ggplot2::element_blank(), axis.text.x.top = ggplot2::element_text(angle = 90, hjust =
-    0, vjust = 0.5), legend.position = "bottom")),
+    0, vjust = 0.5), legend.position = "bottom", plot.title.position = "plot")),
   .other = list()
 )
 }
@@ -116,7 +116,9 @@ check.
 )
 }\if{html}{\out{</div>}}
 
-\code{.theme}: as for \code{\link[=plot_xmap_matrix]{plot_xmap_matrix()}}.
+\code{.theme}: as for \code{\link[=plot_xmap_matrix]{plot_xmap_matrix()}}, plus
+\code{theme(plot.title.position = "plot")} so the title isn't clipped by the
+narrow, square-celled panel.
 
 \code{.other}: \code{list()}. Components here are added last, after \code{.theme}.
 

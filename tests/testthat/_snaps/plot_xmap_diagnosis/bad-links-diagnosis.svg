@@ -81,6 +81,6 @@
 <text x='290.36' y='513.91' style='font-size: 8.80px; font-family: sans;' textLength='93.42px' lengthAdjust='spacingAndGlyphs'>Duplicate .from-.to pairs</text>
 <text x='290.36' y='536.67' style='font-size: 8.80px; font-family: sans;' textLength='89.51px' lengthAdjust='spacingAndGlyphs'>Missing values in .from</text>
 <text x='290.36' y='559.43' style='font-size: 8.80px; font-family: sans;' textLength='215.27px' lengthAdjust='spacingAndGlyphs'>Sum of .weight_by by .from are not near enough to one</text>
-<text x='183.42' y='14.56' style='font-size: 13.20px; font-family: sans;' textLength='298.66px' lengthAdjust='spacingAndGlyphs'>Links do not form a valid crossmap: 3 checks failed</text>
+<text x='130.20' y='14.56' style='font-size: 13.20px; font-family: sans;' textLength='298.66px' lengthAdjust='spacingAndGlyphs'>Links do not form a valid crossmap: 3 checks failed</text>
 </g>
 </svg>

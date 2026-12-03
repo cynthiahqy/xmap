@@ -186,7 +186,9 @@ xmap_tbl_diagnosis_data <- function(
 #' )
 #' ```
 #'
-#' `.theme`: as for [plot_xmap_matrix()].
+#' `.theme`: as for [plot_xmap_matrix()], plus
+#' `theme(plot.title.position = "plot")` so the title isn't clipped by the
+#' narrow, square-celled panel.
 #'
 #' `.other`: `list()`. Components here are added last, after `.theme`.
 #'
@@ -261,7 +263,8 @@ plot_xmap_tbl_diagnosis <- function(
     ggplot2::theme(
       panel.grid = ggplot2::element_blank(),
       axis.text.x.top = ggplot2::element_text(angle = 90, hjust = 0, vjust = 0.5),
-      legend.position = "bottom"
+      legend.position = "bottom",
+      plot.title.position = "plot"
     )
   ),
   .other = list()

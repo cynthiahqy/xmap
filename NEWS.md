@@ -16,6 +16,7 @@
 
 ## Documentation
 
+* New `vignette("visualising-crossmaps")` shows how to draw, untangle, check and restyle crossmap plots, and how the diagnostics plots locate problems before applying a crossmap. It replaces the visualisation vignette from the predecessor package, including its case for node-link diagrams over Sankey diagrams (#3).
 * `vignette("applying-crossmaps")` now draws its node-link diagram with the exported `plot_xmap_bigraph()` instead of a hidden helper defined in the vignette (#3).
 * The node-link diagram in `vignette("applying-crossmaps")` now draws each link as an arrow pointing from its `.from` key to its `.to` key, making the direction of the transformation explicit rather than leaving it to the left-to-right layout (#51).
 * Added `inst/CITATION` so `citation("xmap")` and the pkgdown authors page cite the package with its CRAN DOI (<https://doi.org/10.32614/CRAN.package.xmap>), and added a DOI badge to the README (#60).
