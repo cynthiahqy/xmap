@@ -49,6 +49,7 @@ reference:
 
 - title: Summarise and visualise crossmaps
   contents:
+    - plot_xmap_bigraph
     - xmap_link_types
     - xmap_bigraph_data
     - bigraph_order
