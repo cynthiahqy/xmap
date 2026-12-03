@@ -75,7 +75,7 @@
 #' )
 xmap_bigraph_data <- function(.xmap, order = "appearance") {
   links <- xmap_link_types(.xmap)
-  ord <- resolve_bigraph_order(order, links)
+  ord <- resolve_xmap_order(order, links)
 
   n_from <- length(ord$from)
   n_to <- length(ord$to)
@@ -118,9 +118,13 @@ xmap_bigraph_data <- function(.xmap, order = "appearance") {
 
 # ordering ------------------------------------------------------------------
 
-#' Built-in node orderings for bigraphs
+#' Built-in code orderings for crossmap plots
 #'
-#' Ordering functions for the `order` argument of [xmap_bigraph_data()]. Each
+#' Ordering functions for the `order` argument of [xmap_bigraph_data()] and
+#' [xmap_matrix_data()] (and so of [plot_xmap_bigraph()] and
+#' [plot_xmap_matrix()]). They set the order of source codes (bigraph left
+#' column, matrix rows) and target codes (bigraph right column, matrix
+#' columns). Each
 #' takes the output of [xmap_link_types()] and returns a list with elements
 #' `from` and `to`: every source and target code exactly once, in display
 #' order (top to bottom). Write your own function with the same contract to
@@ -131,7 +135,8 @@ xmap_bigraph_data <- function(.xmap, order = "appearance") {
 #' - `order_split_first()` puts split sources (more than one outgoing link)
 #'   at the top, then the remaining sources, each group in appearance order.
 #'   Targets follow the order of the first source that links to them.
-#' - `order_barycentre()` reduces crossings with the barycentre heuristic:
+#' - `order_barycentre()` reduces bigraph crossings, and pulls matrix links
+#'   towards the diagonal, with the barycentre heuristic:
 #'   starting from appearance order, it repeatedly sorts targets by the mean
 #'   position of their sources, then sources by the mean position of their
 #'   targets. Ties keep the previous order. It is fast and needs no graph
@@ -141,7 +146,7 @@ xmap_bigraph_data <- function(.xmap, order = "appearance") {
 #' @param sweeps Number of source-and-target sorting passes. More passes can
 #'   reduce crossings further; it stops early once the order stops changing.
 #' @return A list with elements `from` and `to`.
-#' @name bigraph_order
+#' @name xmap_order
 #' @examples
 #' links <- demo$simple_links |>
 #'   as_xmap_tbl(xcode, alphacode, weight) |>
@@ -151,13 +156,13 @@ xmap_bigraph_data <- function(.xmap, order = "appearance") {
 #' order_barycentre(links)
 NULL
 
-#' @rdname bigraph_order
+#' @rdname xmap_order
 #' @export
 order_appearance <- function(links) {
   list(from = vctrs::vec_unique(links$.from), to = vctrs::vec_unique(links$.to))
 }
 
-#' @rdname bigraph_order
+#' @rdname xmap_order
 #' @export
 order_split_first <- function(links) {
   from <- vctrs::vec_unique(links$.from)
@@ -167,7 +172,7 @@ order_split_first <- function(links) {
   list(from = from, to = vctrs::vec_unique(links_sorted$.to))
 }
 
-#' @rdname bigraph_order
+#' @rdname xmap_order
 #' @export
 order_barycentre <- function(links, sweeps = 4L) {
   ord <- order_appearance(links)
@@ -195,7 +200,7 @@ sort_by_barycentre <- function(codes, own, other, other_order) {
 
 #' Turn the `order` argument into a validated list of `from` / `to` codes
 #' @noRd
-resolve_bigraph_order <- function(order, links, call = rlang::caller_env()) {
+resolve_xmap_order <- function(order, links, call = rlang::caller_env()) {
   builtins <- list(
     appearance = order_appearance,
     split_first = order_split_first,
@@ -266,22 +271,25 @@ check_order_side <- function(ord, side, codes, call) {
 
 # selectors -----------------------------------------------------------------
 
-#' Select bigraph rows for a layer
+#' Select plot data rows for a layer
 #'
 #' Helpers to use as a ggplot2 layer's `data` argument when drawing the
-#' output of [xmap_bigraph_data()], so each layer draws only the elements it
-#' is meant to. Each returns a function, which ggplot2 applies to the plot's
+#' output of [xmap_bigraph_data()] or [xmap_matrix_data()], so each layer
+#' draws only the elements it is meant to. `xmap_nodes()` applies to
+#' bigraph data only; `xmap_links()` and `xmap_weight_labels()` select link
+#' rows (bigraph links, or matrix cells that hold a link) in both. Each returns a function, which ggplot2 applies to the plot's
 #' data.
 #'
-#' A layer added without one of these selectors receives every row -- nodes
-#' and links together -- so, for example, a bare `+ geom_text()` would draw
-#' over both.
+#' A layer added without one of these selectors receives every row -- for a
+#' bigraph, nodes and links together; for a matrix, empty cells as well as
+#' links -- so, for example, a bare `+ geom_text()` would draw over all of
+#' them.
 #'
 #' @param side Which node column(s) to keep: `"from"`, `"to"`, or both.
 #' @param weight_type Which links to keep: `"unit"`, `"fractional"`, or both.
 #' @return A function that takes a bigraph layout tibble and returns the
 #'   matching rows.
-#' @name bigraph_selectors
+#' @name xmap_selectors
 #' @examplesIf rlang::is_installed("ggplot2")
 #' library(ggplot2)
 #' simple_xmap <- as_xmap_tbl(demo$simple_links, xcode, alphacode, weight)
@@ -296,14 +304,14 @@ check_order_side <- function(ord, side, codes, call) {
 #'   scale_y_reverse()
 NULL
 
-#' @rdname bigraph_selectors
+#' @rdname xmap_selectors
 #' @export
 xmap_nodes <- function(side = c("from", "to")) {
   side <- rlang::arg_match(side, c("from", "to"), multiple = TRUE)
   function(data) data[data$.element == "node" & data$.side %in% side, ]
 }
 
-#' @rdname bigraph_selectors
+#' @rdname xmap_selectors
 #' @export
 xmap_links <- function(weight_type = c("unit", "fractional")) {
   weight_type <- rlang::arg_match(
@@ -316,7 +324,7 @@ xmap_links <- function(weight_type = c("unit", "fractional")) {
   }
 }
 
-#' @rdname bigraph_selectors
+#' @rdname xmap_selectors
 #' @export
 xmap_weight_labels <- function() {
   xmap_links("fractional")

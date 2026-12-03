@@ -50,10 +50,12 @@ reference:
 - title: Summarise and visualise crossmaps
   contents:
     - plot_xmap_bigraph
+    - plot_xmap_matrix
     - xmap_link_types
     - xmap_bigraph_data
-    - bigraph_order
-    - bigraph_selectors
+    - xmap_matrix_data
+    - xmap_order
+    - xmap_selectors
 
 - title: Example data
   contents:
