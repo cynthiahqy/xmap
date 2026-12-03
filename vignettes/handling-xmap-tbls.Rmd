@@ -85,4 +85,4 @@ abc_xmap |>
 
 ## Visualisation
 
-Crossmap tibbles are valid edge lists, and can be visualised as graphs using packages such as [`ggraph`](https://ggraph.data-imaginist.com).
+Use `autoplot()` to draw a crossmap as a node-link diagram or an incidence matrix; see `vignette("visualising-crossmaps")`. Crossmap tibbles are also valid edge lists, so graph packages such as [`ggraph`](https://ggraph.data-imaginist.com) can draw them too.

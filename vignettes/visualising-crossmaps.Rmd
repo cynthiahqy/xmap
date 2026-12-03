@@ -1,0 +1,359 @@
+---
+title: "Visualising Crossmaps"
+output:
+  rmarkdown::html_vignette:
+    toc: yes
+vignette: >
+  %\VignetteIndexEntry{Visualising Crossmaps}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r}
+#| label: knitr-opts
+#| include: false
+
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 6,
+  fig.height = 4,
+  out.width = "100%",
+  # the default bigraph layers use ggforce and ggrepel (Suggests)
+  eval = rlang::is_installed(c("ggforce", "ggrepel"))
+)
+```
+
+A crossmap records harmonisation decisions as data. Plotting it lets you
+review those decisions -- which codes are recoded, merged or split, and by how
+much -- before any data is transformed. This vignette shows how to draw,
+tidy, check and restyle crossmap plots.
+
+```{r}
+#| label: setup
+#| message: false
+
+library(xmap)
+library(ggplot2)
+```
+
+## See what a crossmap does
+
+`autoplot()` draws an `xmap_tbl` as a node-link diagram (a *bigraph*):
+source codes on the left, target codes on the right, and an arrow for each
+link.
+
+`demo$abc_links` has one of each kind of relation:
+
+```{r}
+#| label: abc-xmap
+
+abc_xmap <- as_xmap_tbl(demo$abc_links, from = lower, to = upper, weight_by = share)
+abc_xmap
+```
+
+```{r}
+#| label: abc-bigraph
+#| fig-height: 3
+#| fig-alt: >
+#|   Node-link diagram of abc_xmap. a has a solid arrow to AA; b and c both
+#|   have solid arrows into BB; d, in italics, has dashed arrows to CC, DD and
+#|   EE labelled 0.3, 0.6 and 0.1.
+
+autoplot(abc_xmap)
+```
+
+How to read it:
+
+- **Solid arrows** have weight 1: the whole source value moves to the
+  target. `a -> AA` is a *recode*; `b` and `c` *aggregate* into `BB`.
+- **Dashed arrows** carry part of a split source, with the weight labelled.
+  `d` is *split* 30/60/10 across `CC`, `DD` and `EE`.
+- **Italic** source codes are the ones that get split.
+
+To list these relations as data instead, use `xmap_link_types()`:
+
+```{r}
+#| label: abc-link-types
+
+xmap_link_types(abc_xmap)
+```
+
+## Untangle a busy diagram
+
+Codes are drawn in the order they first appear in the crossmap, which can
+leave links crossing. `demo$simple_links` has a crossing at the bottom:
+
+```{r}
+#| label: simple-appearance
+#| fig-alt: >
+#|   Node-link diagram of simple_xmap in appearance order. The solid arrow
+#|   from x7777 to D6 crosses the dashed arrows from x5555 and x6666 to D7.
+
+simple_xmap <- as_xmap_tbl(demo$simple_links, xcode, alphacode, weight)
+autoplot(simple_xmap)
+```
+
+Set `order = "barycentre"` to reorder codes so fewer links cross:
+
+```{r}
+#| label: simple-barycentre
+#| fig-alt: >
+#|   The same diagram with order = "barycentre". D7 is now above D6, and the
+#|   arrow from x7777 to D6 no longer crosses any other arrow.
+
+autoplot(simple_xmap, order = "barycentre")
+```
+
+`order` also takes `"split_first"`, to put split sources at the top, a
+function implementing your own ordering, or a list giving the order by hand.
+See `?xmap_order`.
+
+## Check weights in a matrix
+
+`autoplot(type = "matrix")` draws the same crossmap as an incidence matrix:
+sources as rows, targets as columns, and each link as a tile holding its
+weight.
+
+```{r}
+#| label: simple-matrix
+#| fig-height: 4.5
+#| fig-alt: >
+#|   Incidence matrix of simple_xmap with sources x1111 to x7777 as rows and
+#|   targets A1 to D7 as columns. Unit-weight links are blue tiles holding 1;
+#|   fractional links are orange tiles holding 0.5, 0.4, 0.6, 0.3 and 0.7.
+#|   Each row's weights add up to 1.
+
+autoplot(simple_xmap, type = "matrix")
+```
+
+Each row is one source, so a valid crossmap is one where every row adds up
+to 1. Empty cells show which codes never connect.
+
+The matrix grows with the number of sources *times* the number of targets,
+so it suits small crossmaps or a subset of a larger one; the bigraph grows
+only with the number of codes.
+
+## Find problems before applying a crossmap
+
+When `as_xmap_tbl()` or `apply_xmap()` refuses your inputs,
+`diagnose_as_xmap_tbl()` and `diagnose_apply_xmap()` list what went wrong.
+Their plotting counterparts take the same arguments and show where.
+
+### Links that don't form a valid crossmap
+
+```{r}
+#| label: bad-links
+
+bad_links <- tibble::tibble(
+  from = c("a", "a", "b", "c", "c", NA),
+  to = c("X", "Y", "Y", "Z", "Z", "X"),
+  w = c(0.5, 0.4, 1, 0.5, 0.5, 1)
+)
+```
+
+```{r}
+#| label: bad-links-plot
+#| fig-height: 5
+#| fig-alt: >
+#|   Incidence matrix of the candidate links with an extra row-sum column.
+#|   Three cells are outlined: the c-Z cell, labelled "1 (x2)", for a
+#|   duplicate pair; the X cell in the "(missing)" row, for a missing source
+#|   code; and a's row sum of 0.9, for weights that do not sum to one.
+
+plot_xmap_tbl_diagnosis(bad_links, from, to, w)
+```
+
+Each outline colour is one failed check, in the same words as
+`diagnose_as_xmap_tbl()`'s report. Duplicate pairs share a cell, with the
+count in brackets. Missing codes get a `(missing)` row or column. The
+`(row sum)` column shows which sources' weights don't add up to 1.
+
+### Data that a crossmap can't transform
+
+Here `simple_stats` gains a key the crossmap doesn't cover, and loses a
+value:
+
+```{r}
+#| label: bad-stats
+
+bad_stats <- rbind(demo$simple_stats, data.frame(xcode = "x9999", count = 5))
+bad_stats$count[bad_stats$xcode == "x2222"] <- NA
+```
+
+```{r}
+#| label: bad-stats-plot
+#| fig-alt: >
+#|   Node-link diagram of simple_xmap with two source nodes marked in red.
+#|   x2222 is labelled "missing value". x9999 is added below x7777 with no
+#|   arrows and is labelled "not in crossmap".
+
+plot_apply_xmap_diagnosis(bad_stats, simple_xmap, values_from = count)
+```
+
+A key the crossmap doesn't cover appears as a source node with no arrows:
+its value would have nowhere to go. See `vignette("applying-crossmaps")`
+for how to fix each problem.
+
+## Restyle a plot
+
+`autoplot()` passes everything except `type` to `plot_xmap_bigraph()` or
+`plot_xmap_matrix()`. Each visual element of these plots is a list of
+ggplot2 components, with its default listed in full on the help page:
+
+| Function | Elements |
+|---|---|
+| `plot_xmap_bigraph()` | `.links`, `.nodes`, `.weights`, `.theme`, `.other` |
+| `plot_xmap_matrix()` | `.tiles`, `.weights`, `.theme`, `.other` |
+
+### Remove an element
+
+Set it to `list()`:
+
+```{r}
+#| label: drop-weights
+#| fig-alt: >
+#|   Node-link diagram of simple_xmap in barycentre order, without weight
+#|   labels on the dashed arrows.
+
+autoplot(simple_xmap, order = "barycentre", .weights = list())
+```
+
+### Replace an element
+
+Supply your own list. Each layer chooses which rows of the plot data to
+draw with a selector as its `data`: `xmap_nodes()`, `xmap_links()` or
+`xmap_weight_labels()` (see `?xmap_selectors`). For example, plain text
+labels instead of boxes:
+
+```{r}
+#| label: replace-nodes
+#| fig-alt: >
+#|   Node-link diagram of simple_xmap with source and target codes drawn as
+#|   bold plain text rather than in grey boxes.
+
+autoplot(
+  simple_xmap,
+  .nodes = list(
+    geom_text(data = xmap_nodes(), aes(label = .code), fontface = "bold")
+  )
+)
+```
+
+Or colour matrix tiles by relation instead of weight type:
+
+```{r}
+#| label: matrix-relation
+#| fig-height: 4.5
+#| fig-alt: >
+#|   Incidence matrix of simple_xmap with tiles coloured by relation:
+#|   one-to-one, one-to-many, many-to-one and many-to-many.
+
+autoplot(
+  simple_xmap,
+  type = "matrix",
+  .tiles = list(
+    geom_tile(aes(fill = .relation), colour = "grey70"),
+    scale_fill_brewer(palette = "Set2", na.value = "white", na.translate = FALSE)
+  )
+)
+```
+
+### Add components
+
+Use `+` as for any ggplot:
+
+```{r}
+#| label: add-title
+#| fig-height: 3
+#| fig-alt: >
+#|   Node-link diagram of abc_xmap with the title "lower to upper codes".
+
+autoplot(abc_xmap) +
+  labs(title = "lower to upper codes")
+```
+
+A layer added this way without a selector `data` draws on every row of the
+plot data: nodes and links together for a bigraph, and empty cells as well
+as links for a matrix.
+
+### Build your own plot
+
+`xmap_bigraph_data()` and `xmap_matrix_data()` return the layout these
+plots draw, so you can start from scratch with your own ggplot2 code:
+
+```{r}
+#| label: own-plot
+#| fig-alt: >
+#|   A minimal node-link diagram of simple_xmap drawn with straight segments,
+#|   dashed for fractional weights, and code labels.
+
+ggplot(xmap_bigraph_data(simple_xmap, order = "barycentre"), aes(.x, .y)) +
+  geom_segment(
+    data = xmap_links(),
+    aes(xend = .xend, yend = .yend, linetype = .weight_type)
+  ) +
+  geom_label(data = xmap_nodes(), aes(label = .code), fill = "white") +
+  scale_linetype_manual(values = c(unit = "solid", fractional = "dashed")) +
+  scale_x_continuous(expand = expansion(add = 0.15)) +
+  scale_y_reverse() +
+  theme_void()
+```
+
+## Why a node-link diagram?
+
+Crosswalks are often drawn as Sankey or alluvial diagrams, where each link's
+width shows how much flows along it. For crossmaps this hides the thing you
+most need to check. Take a crossmap for harmonising national accounts across
+a border change, where Belgium-Luxembourg (`BLX`) is split evenly and East
+and West Germany merge:
+
+```{r}
+#| label: blx-xmap
+
+blx_xmap <- tibble::tribble(
+  ~ctr,    ~ctr2, ~share,
+  "BLX",   "BEL", 0.5,
+  "BLX",   "LUX", 0.5,
+  "E.GER", "DEU", 1,
+  "W.GER", "DEU", 1
+) |>
+  as_xmap_tbl(ctr, ctr2, share)
+```
+
+```{r}
+#| label: blx-alluvial
+#| fig-height: 3
+#| eval: !expr rlang::is_installed(c("ggforce", "ggrepel", "ggalluvial"))
+#| fig-alt: >
+#|   Alluvial diagram of blx_xmap. BLX's band divides into two half-height
+#|   ribbons to BEL and LUX, while E.GER and W.GER flow as full-height
+#|   ribbons into DEU. Nothing marks which ribbons are splits.
+
+blx_links <- xmap_link_types(blx_xmap)
+ggplot(blx_links, aes(axis1 = .from, axis2 = .to, y = .weight_by)) +
+  ggalluvial::geom_alluvium(aes(fill = .from)) +
+  ggalluvial::geom_stratum(fill = "grey95") +
+  geom_text(stat = ggalluvial::StatStratum, aes(label = after_stat(stratum))) +
+  theme_void() +
+  theme(legend.position = "none")
+```
+
+The split shows up only as narrower ribbons, and the reader has to compare
+widths to see that BLX is divided 50/50. In the node-link diagram every link
+has the same width, so the line style can mark the split and the weight can
+be written on the link:
+
+```{r}
+#| label: blx-bigraph
+#| fig-height: 3
+#| fig-alt: >
+#|   Node-link diagram of blx_xmap. BLX, in italics, has dashed arrows to BEL
+#|   and LUX labelled 0.5; E.GER and W.GER have solid arrows into DEU.
+
+autoplot(blx_xmap)
+```
+
+The matrix makes a different property visible: the rule that each source's
+weights sum to 1 becomes a rule that each row sums to 1, which is why the
+diagnostics plot adds a row-sum column.
