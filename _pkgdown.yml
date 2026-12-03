@@ -49,6 +49,7 @@ reference:
 
 - title: Summarise and visualise crossmaps
   contents:
+    - autoplot.xmap_tbl
     - plot_xmap_bigraph
     - plot_xmap_matrix
     - plot_xmap_tbl_diagnosis
@@ -77,4 +78,5 @@ reference:
     - xmap-package
     - xmap-rlang
     - xmap-vctrs
+    - reexports
 
