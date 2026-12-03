@@ -9,7 +9,8 @@
 #' so the three don't independently re-implement (and risk drifting on) the
 #' same checks.
 #'
-#' @param key A vector of matched keys from `.data` (`key_val$.key`).
+#' @param key A one-column data frame of matched keys from `.data`
+#' (`key_val$.key`).
 #' @param value A data frame of matched value column(s) from `.data`
 #' (`kv_tbl$.value`); checked column-by-column since more than one
 #' `values_from` column may be selected.
@@ -19,9 +20,39 @@
 #' @keywords internal
 check_conformable_xmap_data <- function(key, value, from) {
   list(
-    covered = all(vctrs::vec_in(key, from)),
+    covered = all(keys_in_from(key, from)),
     no_missing_values = !any(sapply(value, vctrs::vec_any_missing))
   )
+}
+
+#' Which keys have a matching `.from` value (internal)
+#'
+#' Compares the key *values* only. `key` and `from` are one-column data
+#' frames whose column names usually differ (`keys_from` vs the crossmap's
+#' own `.from` name), and comparing the data frames themselves would also
+#' compare those names, so no key would ever match (#66).
+#'
+#' A multi-column key belongs in a single packed column (see
+#' `tidyr::pack()`). Its inner columns are then compared by name, since
+#' `vctrs::vec_in()` matches data frame columns by name -- which guards
+#' against swapped key columns.
+#'
+#' @inheritParams check_conformable_xmap_data
+#' @return A logical vector, one element per key.
+#' @keywords internal
+#' @noRd
+keys_in_from <- function(key, from, call = rlang::caller_env(2)) {
+  if (ncol(key) != 1) {
+    cli::cli_abort(
+      c(
+        "x" = "{.arg keys_from} must select one column, not {ncol(key)}.",
+        "i" = "To match on several key columns, pack them into one first,
+               e.g. with {.fn tidyr::pack}."
+      ),
+      call = call
+    )
+  }
+  vctrs::vec_in(key[[1]], from[[1]])
 }
 
 #' Apply Crossmap Transformation to Conformable Data
@@ -115,10 +146,17 @@ apply_xmap <- function(
   }
   ## TODO: add diagnose function -- with nuance around one-to-one
 
+  ## join on the key values themselves: the packed `.key` and `.from`
+  ## columns usually have different inner names (#66)
   transform_join <- dplyr::left_join(
-    kv_tbl,
-    .xmap,
-    dplyr::join_by(!!sym(".key") == !!sym(".from"))
+    tibble::tibble(.join_key = kv_tbl$.key[[1]], .value = kv_tbl$.value),
+    tibble::tibble(
+      .join_key = .xmap$.from[[1]],
+      .to = .xmap$.to,
+      .weight_by = .xmap$.weight_by
+    ),
+    by = ".join_key",
+    relationship = "one-to-many"
   )
 
   transformed_data <- transform_join |>
@@ -191,7 +229,7 @@ diagnose_apply_xmap <- function(
   flags$missing_values <- !checks$no_missing_values
 
   if (flags$not_covered) {
-    key_in_from <- vec_in(key_val$.key, .xmap$.from)
+    key_in_from <- keys_in_from(key_val$.key, .xmap$.from)
     details$not_covered <- vec_slice(kv_tbl, !key_in_from)
   }
   if (flags$missing_values) {

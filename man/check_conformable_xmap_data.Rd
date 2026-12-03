@@ -8,7 +8,8 @@
 check_conformable_xmap_data(key, value, from)
 }
 \arguments{
-\item{key}{A vector of matched keys from \code{.data} (\code{key_val$.key}).}
+\item{key}{A one-column data frame of matched keys from \code{.data}
+(\code{key_val$.key}).}
 
 \item{value}{A data frame of matched value column(s) from \code{.data}
 (\code{kv_tbl$.value}); checked column-by-column since more than one
