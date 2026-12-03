@@ -329,3 +329,21 @@ xmap_links <- function(weight_type = c("unit", "fractional")) {
 xmap_weight_labels <- function() {
   xmap_links("fractional")
 }
+
+#' @rdname xmap_selectors
+#' @details
+#' `xmap_problems()` and `xmap_row_sums()` are for the diagnostics plots:
+#' `xmap_problems()` keeps rows flagged by a failed check (a non-missing
+#' `.problem`), in the output of [xmap_tbl_diagnosis_data()] or
+#' [apply_xmap_diagnosis_data()]; `xmap_row_sums()` keeps the row-sum cells
+#' of [xmap_tbl_diagnosis_data()].
+#' @export
+xmap_problems <- function() {
+  function(data) data[!is.na(data$.problem), ]
+}
+
+#' @rdname xmap_selectors
+#' @export
+xmap_row_sums <- function() {
+  function(data) data[data$.element == "row_sum", ]
+}

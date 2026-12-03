@@ -51,9 +51,13 @@ reference:
   contents:
     - plot_xmap_bigraph
     - plot_xmap_matrix
+    - plot_xmap_tbl_diagnosis
+    - plot_apply_xmap_diagnosis
     - xmap_link_types
     - xmap_bigraph_data
     - xmap_matrix_data
+    - xmap_tbl_diagnosis_data
+    - apply_xmap_diagnosis_data
     - xmap_order
     - xmap_selectors
 

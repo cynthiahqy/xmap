@@ -5,6 +5,8 @@
 \alias{xmap_nodes}
 \alias{xmap_links}
 \alias{xmap_weight_labels}
+\alias{xmap_problems}
+\alias{xmap_row_sums}
 \title{Select plot data rows for a layer}
 \usage{
 xmap_nodes(side = c("from", "to"))
@@ -12,6 +14,10 @@ xmap_nodes(side = c("from", "to"))
 xmap_links(weight_type = c("unit", "fractional"))
 
 xmap_weight_labels()
+
+xmap_problems()
+
+xmap_row_sums()
 }
 \arguments{
 \item{side}{Which node column(s) to keep: \code{"from"}, \code{"to"}, or both.}
@@ -35,6 +41,12 @@ A layer added without one of these selectors receives every row -- for a
 bigraph, nodes and links together; for a matrix, empty cells as well as
 links -- so, for example, a bare \code{+ geom_text()} would draw over all of
 them.
+
+\code{xmap_problems()} and \code{xmap_row_sums()} are for the diagnostics plots:
+\code{xmap_problems()} keeps rows flagged by a failed check (a non-missing
+\code{.problem}), in the output of \code{\link[=xmap_tbl_diagnosis_data]{xmap_tbl_diagnosis_data()}} or
+\code{\link[=apply_xmap_diagnosis_data]{apply_xmap_diagnosis_data()}}; \code{xmap_row_sums()} keeps the row-sum cells
+of \code{\link[=xmap_tbl_diagnosis_data]{xmap_tbl_diagnosis_data()}}.
 }
 \examples{
 \dontshow{if (rlang::is_installed("ggplot2")) withAutoprint(\{ # examplesIf}
