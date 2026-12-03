@@ -47,6 +47,10 @@ reference:
   contents:
     - compose_xmap
 
+- title: Summarise and visualise crossmaps
+  contents:
+    - xmap_link_types
+
 - title: Example data
   contents:
     - demo

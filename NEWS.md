@@ -6,6 +6,7 @@
 
 ## New features
 
+* New `xmap_link_types()` flattens an `xmap_tbl` into one row per link and classifies each link by weight type (unit or fractional), source out-degree, target in-degree and relation (one-to-one, one-to-many, many-to-one, many-to-many). It is the shared data-preparation step for the upcoming `plot_xmap_*()` helpers (#3).
 * `demo$simple_stats` is a new part-to-whole array of counts over the `xcode` keys of `demo$simple_links`, so the two can be used together to demonstrate `apply_xmap()` end to end. Values are varied (100-700, totalling 2800) rather than flat, so that swapping the weight vectors between two source keys changes the output -- a flat-valued example cannot show that which source key carries which weights matters (#61).
 
 ## Documentation
