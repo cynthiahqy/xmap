@@ -21,7 +21,7 @@ check_conformable_xmap_data(key, value, from)
 
 - key:
 
-  A vector of matched keys from `.data` (`key_val$.key`).
+  A one-column data frame of matched keys from `.data` (`key_val$.key`).
 
 - value:
 

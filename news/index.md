@@ -23,6 +23,22 @@
   source key carries which weights matters
   ([\#61](https://github.com/cynthiahqy/xmap/issues61)).
 
+### Bug fixes
+
+- [`apply_xmap()`](https://cynthiahqy.github.io/xmap/reference/apply_xmap.md),
+  [`validate_apply_xmap()`](https://cynthiahqy.github.io/xmap/reference/validate_apply_xmap.md)
+  and
+  [`diagnose_apply_xmap()`](https://cynthiahqy.github.io/xmap/reference/apply_xmap.md)
+  now match `keys_from` against `.xmap$.from` by value only. Previously
+  they also compared column names, so a key column named differently
+  from the crossmap’s source column (e.g. `keys_from = code` against
+  `.from` named `xcode`) had every key reported as not covered.
+  `keys_from` selecting more than one column is now an explicit error,
+  pointing to
+  [`tidyr::pack()`](https://tidyr.tidyverse.org/reference/pack.html) for
+  multi-column keys, rather than a misleading coverage failure
+  ([\#66](https://github.com/cynthiahqy/xmap/issues66)).
+
 ### Documentation
 
 - The node-link diagram in
