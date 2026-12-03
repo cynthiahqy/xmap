@@ -8,6 +8,10 @@
 
 * `demo$simple_stats` is a new part-to-whole array of counts over the `xcode` keys of `demo$simple_links`, so the two can be used together to demonstrate `apply_xmap()` end to end. Values are varied (100-700, totalling 2800) rather than flat, so that swapping the weight vectors between two source keys changes the output -- a flat-valued example cannot show that which source key carries which weights matters (#61).
 
+## Bug fixes
+
+* `apply_xmap()`, `validate_apply_xmap()` and `diagnose_apply_xmap()` now match `keys_from` against `.xmap$.from` by value only. Previously they also compared column names, so a key column named differently from the crossmap's source column (e.g. `keys_from = code` against `.from` named `xcode`) had every key reported as not covered. `keys_from` selecting more than one column is now an explicit error, pointing to `tidyr::pack()` for multi-column keys, rather than a misleading coverage failure (#66).
+
 ## Documentation
 
 * The node-link diagram in `vignette("applying-crossmaps")` now draws each link as an arrow pointing from its `.from` key to its `.to` key, making the direction of the transformation explicit rather than leaving it to the left-to-right layout (#51).

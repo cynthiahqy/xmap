@@ -132,3 +132,52 @@ test_that("diagnose_apply_xmap() detects not covered keys", {
   expect_equal(nrow(diagnostics$details$not_covered), 5)
   expect_null(diagnostics$details$missing_values)
 })
+
+# keys_from named differently from .xmap$.from (#66) ---------------------------
+
+renamed_data <- dplyr::rename(simple_data, code = xcode)
+
+test_that("apply_xmap() matches keys by value, not column name (#66)", {
+  expect_equal(
+    apply_xmap(renamed_data, simple_xmap, values_from = xcode_mass, keys_from = code),
+    apply_xmap(simple_data, simple_xmap, values_from = xcode_mass, keys_from = xcode)
+  )
+})
+
+test_that("validate_apply_xmap() matches keys by value, not column name (#66)", {
+  expect_true(
+    validate_apply_xmap(renamed_data, simple_xmap, values_from = xcode_mass, keys_from = code)
+  )
+})
+
+test_that("diagnose_apply_xmap() matches keys by value, not column name (#66)", {
+  diagnosis <- diagnose_apply_xmap(
+    renamed_data,
+    simple_xmap,
+    values_from = xcode_mass,
+    keys_from = code
+  )
+  expect_true(diagnosis$valid)
+})
+
+test_that("renamed keys still report genuinely uncovered keys (#66)", {
+  extra <- rbind(renamed_data, data.frame(code = "x9999", xcode_mass = 1))
+  expect_error(
+    apply_xmap(extra, simple_xmap, values_from = xcode_mass, keys_from = code),
+    class = "coverage_error"
+  )
+  expect_false(
+    validate_apply_xmap(extra, simple_xmap, values_from = xcode_mass, keys_from = code)
+  )
+  diagnosis <- diagnose_apply_xmap(extra, simple_xmap, values_from = xcode_mass, keys_from = code)
+  expect_equal(diagnosis$details$not_covered$.key[[1]], "x9999")
+})
+
+test_that("keys_from must select one column; multi-column keys are packed", {
+  two_keys <- dplyr::mutate(simple_data, code = xcode)
+  expect_snapshot(error = TRUE, {
+    apply_xmap(two_keys, simple_xmap, values_from = xcode_mass, keys_from = c(xcode, code))
+    validate_apply_xmap(two_keys, simple_xmap, values_from = xcode_mass, keys_from = c(xcode, code))
+    diagnose_apply_xmap(two_keys, simple_xmap, values_from = xcode_mass, keys_from = c(xcode, code))
+  })
+})
