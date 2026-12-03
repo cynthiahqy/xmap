@@ -16,3 +16,4 @@ xmap.Rproj
 ^README_files$
 ^\.aspell\.en_GB\.pws$
 ^\.proselintrc\.json$
+^dev$
