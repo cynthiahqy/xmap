@@ -29,9 +29,10 @@ to match with \code{.xmap$from}}
 A single logical.
 }
 \description{
-\code{validate_apply_xmap()} checks the same two conditions \code{apply_xmap()}
+\code{validate_apply_xmap()} checks the same three conditions \code{apply_xmap()}
 requires before transforming \code{.data} -- every \code{keys_from} key has a
-matching \code{.xmap$.from} link, and no \code{values_from} column has a missing
+matching \code{.xmap$.from} link, every key is unique (no repeated keys), and
+no \code{values_from} column has a missing
 value -- and returns a single logical, without building the
 offending-rows/columns detail objects that \code{diagnose_apply_xmap()} does.
 It's the primitive to reach for when you only need a pass/fail answer --

@@ -10,6 +10,7 @@
 
 ## Bug fixes
 
+* `apply_xmap()`, `validate_apply_xmap()` and `diagnose_apply_xmap()` now reject repeated keys in `.data` with an explicit error (`duplicate_keys_error`) and matching diagnosis/validation failure. Previously (before #69), repeated keys were silently summed into a single pooled transform, and after #69 `apply_xmap()` failed with a raw `dplyr` join error while `validate_apply_xmap()` and `diagnose_apply_xmap()` still reported the data as conformable. The multi-column `keys_from` error now hints at `tidyr::unite()` rather than `tidyr::pack()` (#70).
 * `apply_xmap()`, `validate_apply_xmap()` and `diagnose_apply_xmap()` now match `keys_from` against `.xmap$.from` by value only. Previously they also compared column names, so a key column named differently from the crossmap's source column (e.g. `keys_from = code` against `.from` named `xcode`) had every key reported as not covered. `keys_from` selecting more than one column is now an explicit error, pointing to `tidyr::pack()` for multi-column keys, rather than a misleading coverage failure (#66).
 
 ## Documentation

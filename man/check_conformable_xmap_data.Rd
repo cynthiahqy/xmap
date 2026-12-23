@@ -18,11 +18,12 @@ check_conformable_xmap_data(key, value, from)
 \item{from}{\code{.xmap$.from} to check \code{key}'s coverage against.}
 }
 \value{
-A list of two logicals: \code{covered} (every \code{key} has a matching
-\code{from}) and \code{no_missing_values} (no \code{value} column has a missing value).
+A list of three logicals: \code{covered} (every \code{key} has a matching
+\code{from}), \code{unique_keys} (no \code{key} appears more than once), and
+\code{no_missing_values} (no \code{value} column has a missing value).
 }
 \description{
-The single source of truth for the two data-conformability conditions
+The single source of truth for the three data-conformability conditions
 \code{apply_xmap()} requires before transforming, shared by \code{apply_xmap()}'s
 abort gate, \code{diagnose_apply_xmap()}'s flags, and \code{validate_apply_xmap()},
 so the three don't independently re-implement (and risk drifting on) the
