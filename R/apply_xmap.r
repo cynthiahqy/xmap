@@ -3,7 +3,7 @@
 #' Check whether matched keys/values are conformable with an `xmap_tbl`'s
 #' `.from` set (internal)
 #'
-#' The single source of truth for the two data-conformability conditions
+#' The single source of truth for the three data-conformability conditions
 #' `apply_xmap()` requires before transforming, shared by `apply_xmap()`'s
 #' abort gate, `diagnose_apply_xmap()`'s flags, and `validate_apply_xmap()`,
 #' so the three don't independently re-implement (and risk drifting on) the
@@ -15,12 +15,14 @@
 #' (`kv_tbl$.value`); checked column-by-column since more than one
 #' `values_from` column may be selected.
 #' @param from `.xmap$.from` to check `key`'s coverage against.
-#' @return A list of two logicals: `covered` (every `key` has a matching
-#' `from`) and `no_missing_values` (no `value` column has a missing value).
+#' @return A list of three logicals: `covered` (every `key` has a matching
+#' `from`), `unique_keys` (no `key` appears more than once), and
+#' `no_missing_values` (no `value` column has a missing value).
 #' @keywords internal
 check_conformable_xmap_data <- function(key, value, from) {
   list(
     covered = all(keys_in_from(key, from)),
+    unique_keys = !vctrs::vec_duplicate_any(key[[1]]),
     no_missing_values = !any(sapply(value, vctrs::vec_any_missing))
   )
 }
@@ -32,11 +34,6 @@ check_conformable_xmap_data <- function(key, value, from) {
 #' own `.from` name), and comparing the data frames themselves would also
 #' compare those names, so no key would ever match (#66).
 #'
-#' A multi-column key belongs in a single packed column (see
-#' `tidyr::pack()`). Its inner columns are then compared by name, since
-#' `vctrs::vec_in()` matches data frame columns by name -- which guards
-#' against swapped key columns.
-#'
 #' @inheritParams check_conformable_xmap_data
 #' @return A logical vector, one element per key.
 #' @keywords internal
@@ -46,8 +43,8 @@ keys_in_from <- function(key, from, call = rlang::caller_env(2)) {
     cli::cli_abort(
       c(
         "x" = "{.arg keys_from} must select one column, not {ncol(key)}.",
-        "i" = "To match on several key columns, pack them into one first,
-               e.g. with {.fn tidyr::pack}."
+        "i" = "To match on several key columns, combine them into one first,
+               e.g. with {.fn tidyr::unite}."
       ),
       call = call
     )
@@ -133,6 +130,17 @@ apply_xmap <- function(
     cli::cli_abort(msg, class = "coverage_error")
   }
 
+  ## unique keys check
+  if (!checks$unique_keys) {
+    msg <- c(
+      "x" = "Repeated keys are not allowed in {.arg .data}",
+      "i" = "For panel data, transform each unit separately with
+                {.fn dplyr::group_by} + {.fn dplyr::group_modify}",
+      "i" = "Use {.fn diagnose_apply_xmap} for further information"
+    )
+    cli::cli_abort(msg, class = "duplicate_keys_error")
+  }
+
   ## missing value arithmetic check
   if (!checks$no_missing_values) {
     miss_val_cols <- names(kv_tbl$.value)[sapply(kv_tbl$.value, vec_any_missing)]
@@ -178,13 +186,15 @@ apply_xmap <- function(
 
 #' @details
 #' `diagnose_apply_xmap()` checks whether `.data` is conformable with
-#' `.xmap` -- the same two conditions [apply_xmap()] checks -- and returns
+#' `.xmap` -- the same three conditions [apply_xmap()] checks -- and returns
 #' detail on any offending rows, to help resolve the specific issue rather
 #' than just knowing something's wrong. The returned `xmap_diagnosis`'s
 #' `details` has one entry per condition (`NULL` where that check passed):
 #'
 #' - `not_covered`: rows of `.data` whose `keys_from` key has no matching
 #'   link in `.xmap$.from`
+#' - `duplicate_keys`: rows of `.data` sharing a `keys_from` key with
+#'   another row
 #' - `missing_values`: rows of `.data` with a missing value in one or more
 #'   `values_from` columns
 #' @return `diagnose_apply_xmap()` returns an `xmap_diagnosis` object: a
@@ -221,16 +231,22 @@ diagnose_apply_xmap <- function(
   flags <- list()
   details <- list(
     not_covered = NULL,
+    duplicate_keys = NULL,
     missing_values = NULL
   )
 
   checks <- check_conformable_xmap_data(key_val$.key, kv_tbl$.value, .xmap$.from)
   flags$not_covered <- !checks$covered
+  flags$duplicate_keys <- !checks$unique_keys
   flags$missing_values <- !checks$no_missing_values
 
   if (flags$not_covered) {
     key_in_from <- keys_in_from(key_val$.key, .xmap$.from)
     details$not_covered <- vec_slice(kv_tbl, !key_in_from)
+  }
+  if (flags$duplicate_keys) {
+    is_dup_key <- vctrs::vec_duplicate_detect(key_val$.key[[1]])
+    details$duplicate_keys <- vec_slice(kv_tbl, is_dup_key)
   }
   if (flags$missing_values) {
     row_has_missing <- rowSums(is.na(kv_tbl$.value)) > 0
@@ -247,6 +263,10 @@ diagnose_apply_xmap <- function(
         pass = "All `.data` keys are covered by `.xmap$.from`",
         fail = "`.data` keys not covered by `.xmap$.from`"
       ),
+      duplicate_keys = c(
+        pass = "All `.data` keys are unique",
+        fail = "Repeated keys in `.data`"
+      ),
       missing_values = c(
         pass = "No missing values in `.data`'s value columns",
         fail = "Missing values in `.data`'s value columns"
@@ -260,10 +280,10 @@ diagnose_apply_xmap <- function(
 
 #' Cheaply check whether `.data` is conformable with an `xmap_tbl`
 #'
-#' `validate_apply_xmap()` checks the same two conditions `apply_xmap()`
+#' `validate_apply_xmap()` checks the same three conditions `apply_xmap()`
 #' requires before transforming `.data` -- every `keys_from` key has a
-#' matching `.xmap$.from` link, and no `values_from` column has a missing
-#' value -- and returns a single logical, without building the
+#' matching `.xmap$.from` link, every key is unique (no repeated keys), and
+#' no `values_from` column has a missing value -- and returns a single logical, without building the
 #' offending-rows/columns detail objects that `diagnose_apply_xmap()` does.
 #' It's the primitive to reach for when you only need a pass/fail answer --
 #' e.g. checking many `.data`/`.xmap` group pairs with `dplyr::mutate()` or
@@ -301,5 +321,5 @@ validate_apply_xmap <- function(
   )
 
   checks <- check_conformable_xmap_data(key_val$.key, key_val$.value, .xmap$.from)
-  checks$covered && checks$no_missing_values
+  checks$covered && checks$unique_keys && checks$no_missing_values
 }

@@ -43,13 +43,15 @@ data based on specified mapping rules.
 }
 \details{
 \code{diagnose_apply_xmap()} checks whether \code{.data} is conformable with
-\code{.xmap} -- the same two conditions \code{\link[=apply_xmap]{apply_xmap()}} checks -- and returns
+\code{.xmap} -- the same three conditions \code{\link[=apply_xmap]{apply_xmap()}} checks -- and returns
 detail on any offending rows, to help resolve the specific issue rather
 than just knowing something's wrong. The returned \code{xmap_diagnosis}'s
 \code{details} has one entry per condition (\code{NULL} where that check passed):
 \itemize{
 \item \code{not_covered}: rows of \code{.data} whose \code{keys_from} key has no matching
 link in \code{.xmap$.from}
+\item \code{duplicate_keys}: rows of \code{.data} sharing a \code{keys_from} key with
+another row
 \item \code{missing_values}: rows of \code{.data} with a missing value in one or more
 \code{values_from} columns
 }
